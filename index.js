@@ -5,3 +5,4 @@ export {
   ERR_UNSUPPORTED_METHOD,
   ERR_FINALIZED
 } from './lib/errors.js'
+export { sanitizeArchivePath } from './lib/path.js'
