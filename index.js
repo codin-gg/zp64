@@ -6,3 +6,5 @@ export {
   ERR_FINALIZED
 } from './lib/errors.js'
 export { sanitizeArchivePath } from './lib/path.js'
+export { ChunkQueue } from './lib/chunk-queue.js'
+export { StreamBufferReader } from './lib/buffer-reader.js'
