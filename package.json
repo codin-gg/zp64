@@ -1,4 +1,37 @@
 {
   "name": "zp64",
-  "version": "0.0.0-draft.0"
+  "version": "0.0.0-draft.0",
+  "description": "Zero-dependency ES2026 streaming ZIP64 and POSIX PAX TAR / TAR.GZ reader and writer for Node.js",
+  "type": "module",
+  "main": "./index.js",
+  "exports": "./index.js",
+  "files": [
+    "index.js",
+    "lib/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage"
+  },
+  "keywords": [
+    "zip",
+    "zip64",
+    "tar",
+    "tgz",
+    "tar.gz",
+    "pax",
+    "streaming",
+    "archive"
+  ],
+  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com>",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "neostandard": "^0.14.2"
+  }
 }
