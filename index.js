@@ -1,0 +1,7 @@
+export {
+  ArchiveError,
+  ERR_PATH_TRAVERSAL,
+  ERR_CORRUPT_ARCHIVE,
+  ERR_UNSUPPORTED_METHOD,
+  ERR_FINALIZED
+} from './lib/errors.js'
