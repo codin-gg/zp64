@@ -8,3 +8,4 @@ export {
 export { sanitizeArchivePath } from './lib/path.js'
 export { ChunkQueue } from './lib/chunk-queue.js'
 export { StreamBufferReader } from './lib/buffer-reader.js'
+export { ZipWriter, createZipWriter } from './lib/zip-writer.js'
