@@ -143,16 +143,7 @@ describe('Symbol.asyncDispose & error branch coverage', () => {
     // Corrupt upfront-sized deflate payload & truncated Bit-3 deflate payload
     const badDeflate = Buffer.from([0xff, 0xff, 0xff, 0xff])
     const knownBadLfh = encodeLocalFileHeader({
-      nameBytes: Buffer.from('bad.bin'),
-      extraBytes: new Uint8Array(0),
-      flags: FLAG_UTF8,
-      method: METHOD_DEFLATE,
-      dosTime: 0,
-      dosDate: 0x21,
-      crc32: crc32(badDeflate),
-      compressedSize: badDeflate.length,
-      uncompressedSize: 10,
-      versionNeeded: 20
+      nameBytes: Buffer.from('bad.bin'), extraBytes: new Uint8Array(0), flags: FLAG_UTF8, method: METHOD_DEFLATE, dosTime: 0, dosDate: 0x21, crc32: crc32(badDeflate), compressedSize: badDeflate.length, uncompressedSize: 10, versionNeeded: 20
     })
     await assert.rejects(async () => {
       for await (const entry of readZipEntries(Readable.from([Buffer.concat([knownBadLfh, badDeflate])]))) {
@@ -161,12 +152,7 @@ describe('Symbol.asyncDispose & error branch coverage', () => {
     }, (err) => err instanceof ArchiveError && err.code === ERR_CORRUPT_ARCHIVE)
 
     const bit3TruncLfh = encodeLocalFileHeader({
-      nameBytes: Buffer.from('trunc.bin'),
-      extraBytes: encodeZip64Extra(),
-      flags: FLAG_DATA_DESCRIPTOR | FLAG_UTF8,
-      method: METHOD_DEFLATE,
-      dosTime: 0,
-      dosDate: 0x21
+      nameBytes: Buffer.from('trunc.bin'), extraBytes: encodeZip64Extra(), flags: FLAG_DATA_DESCRIPTOR | FLAG_UTF8, method: METHOD_DEFLATE, dosTime: 0, dosDate: 0x21
     })
     await assert.rejects(async () => {
       for await (const entry of readZipEntries(Readable.from([bit3TruncLfh]))) {
@@ -176,17 +162,9 @@ describe('Symbol.asyncDispose & error branch coverage', () => {
 
     // Upfront-sized ZIP64 stored entry (LFH sizes = 0xFFFFFFFF + 0x0001 extra)
     const z64Payload = Buffer.from('zip64-upfront')
+    const z64Extra = encodeZip64Extra({ uncompressedSize: BigInt(z64Payload.length), compressedSize: BigInt(z64Payload.length) })
     const z64Lfh = encodeLocalFileHeader({
-      nameBytes: Buffer.from('z64.txt'),
-      extraBytes: encodeZip64Extra({
-        uncompressedSize: BigInt(z64Payload.length),
-        compressedSize: BigInt(z64Payload.length)
-      }),
-      flags: FLAG_UTF8,
-      method: METHOD_STORE,
-      dosTime: 0,
-      dosDate: 0x21,
-      crc32: crc32(z64Payload)
+      nameBytes: Buffer.from('z64.txt'), extraBytes: z64Extra, flags: FLAG_UTF8, method: METHOD_STORE, dosTime: 0, dosDate: 0x21, crc32: crc32(z64Payload)
     })
     const cdEnd = Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Uint8Array(18)])
     for await (const entry of readZipEntries(Readable.from([Buffer.concat([z64Lfh, z64Payload, cdEnd])]))) {
