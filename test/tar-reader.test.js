@@ -102,4 +102,45 @@ describe('TarReader PAX overrides & error handling', () => {
       for await (const _ of readTarGzEntries(Readable.from([Buffer.from('not-gzip')]))) { /* noop */ }
     }, (err) => err instanceof ArchiveError && err.code === ERR_CORRUPT_ARCHIVE)
   })
+
+  it('auto-drains skipped entries across 19-byte trickle chunks and filters AppleDouble headers optionally', async () => {
+    const appleDoubleBody = Buffer.from([
+      0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00,
+      0x4d, 0x61, 0x63, 0x20, 0x4f, 0x53, 0x20, 0x58
+    ])
+    const adHdr = encodeUstarHeader({ path: 'dir/._real.txt', size: BigInt(appleDoubleBody.length), typeflag: TYPE_FILE })
+    const skipBody = Buffer.alloc(1500, 0x78)
+    const skipHdr = encodeUstarHeader({ path: 'dir/skip.bin', size: BigInt(skipBody.length), typeflag: TYPE_FILE })
+    const realBody = Buffer.from('kept-payload')
+    const realHdr = encodeUstarHeader({ path: 'dir/real.txt', size: BigInt(realBody.length), typeflag: TYPE_FILE })
+
+    const raw = Buffer.concat([
+      adHdr, pad512(appleDoubleBody),
+      skipHdr, pad512(skipBody),
+      realHdr, pad512(realBody)
+    ])
+
+    const trickle = []
+    for (let i = 0; i < raw.length; i += 19) {
+      trickle.push(raw.subarray(i, Math.min(i + 19, raw.length)))
+    }
+
+    const defaultSeen = []
+    for await (const entry of readTarEntries(Readable.from(trickle))) {
+      if (entry.path === 'dir/skip.bin') {
+        assert.equal(entry.consumed, false)
+        await entry[Symbol.asyncDispose]()
+        assert.equal(entry.consumed, true)
+        continue
+      }
+      defaultSeen.push({ path: entry.path, text: (await collect(entry)).toString() })
+    }
+    assert.deepEqual(defaultSeen, [{ path: 'dir/real.txt', text: 'kept-payload' }])
+
+    const withAd = []
+    for await (const entry of readTarEntries(Readable.from([raw]), { includeAppleDouble: true })) {
+      withAd.push(entry.path)
+    }
+    assert.deepEqual(withAd, ['dir/._real.txt', 'dir/skip.bin', 'dir/real.txt'])
+  })
 })
