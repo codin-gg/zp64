@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { Readable } from 'node:stream'
 import {
   StreamBufferReader,
@@ -7,6 +8,7 @@ import {
   ArchiveError,
   ERR_CORRUPT_ARCHIVE
 } from '../index.js'
+import { waitStreamDrain } from '../lib/chunk-queue.js'
 
 describe('StreamBufferReader & ChunkQueue', () => {
   it('reads exact spans, peeks, skips, and scans 4-byte signatures across 3-byte trickle chunks', async () => {
@@ -99,5 +101,20 @@ describe('StreamBufferReader & ChunkQueue', () => {
     dispQueue.push(new Uint8Array([7]))
     await dispQueue[Symbol.asyncDispose]()
     assert.equal((await dispQueue.next()).done, true)
+
+    // Verify O(1) head compaction (>128 queued items) and zero listener leaks on waitStreamDrain
+    const bigQ = new ChunkQueue()
+    for (let i = 0; i < 150; i++) bigQ.push(i)
+    for (let i = 0; i < 100; i++) assert.equal((await bigQ.next()).value, i)
+    for (let i = 100; i < 150; i++) assert.equal((await bigQ.next()).value, i)
+
+    const fakeStream = new EventEmitter()
+    for (let i = 0; i < 25; i++) {
+      const p = waitStreamDrain(fakeStream)
+      fakeStream.emit('drain')
+      await p
+    }
+    assert.equal(fakeStream.listenerCount('close'), 0)
+    assert.equal(fakeStream.listenerCount('error'), 0)
   })
 })
