@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
-import { readTarEntries } from '../index.js'
+import { readTarEntries, ArchiveError, ERR_PATH_TRAVERSAL } from '../index.js'
 import {
   TYPE_FILE,
+  TYPE_SYMLINK,
   TYPE_PAX,
   TYPE_PAX_GLOBAL,
   encodeUstarHeader,
@@ -73,5 +74,70 @@ describe('TAR Adversarial Audit: PAX UTF-8 Boundaries & GNU LongLink', () => {
       entries.push({ path: e.path, size: e.size, mtime: e.mtime.toISOString() })
     }
     assert.deepEqual(entries, [{ path: 'clean.txt', size: 2, mtime: '2026-12-20T12:00:00.000Z' }])
+  })
+
+  it('supports GNU tar L/K @LongLink blocks and enforces symlink/hardlink target safety', async () => {
+    const longPath = 'node_modules/@scope/' + 'deeply-nested-pkg-'.repeat(7) + 'index.js'
+    const longTarget = '../' + 'deeply-nested-pkg-'.repeat(7) + 'target.js'
+    const lPayload = Buffer.from(longPath + '\0', 'utf8')
+    const kPayload = Buffer.from(longTarget + '\0', 'utf8')
+    const fileBody = Buffer.from('export default 42\n')
+
+    const gnuTar = Buffer.concat([
+      // GNU 'L' long path followed by regular file
+      encodeUstarHeader({ path: '././@LongLink', size: BigInt(lPayload.length), typeflag: 'L' }),
+      pad512(lPayload),
+      encodeUstarHeader({ path: 'truncated', size: BigInt(fileBody.length), typeflag: TYPE_FILE }),
+      pad512(fileBody),
+      // GNU 'L' + 'K' long path + long symlink target
+      encodeUstarHeader({ path: '././@LongLink', size: BigInt(lPayload.length), typeflag: 'L' }),
+      pad512(lPayload.subarray(0, lPayload.length - 1)), // also works without trailing NUL
+      encodeUstarHeader({ path: '././@LongLink', size: BigInt(kPayload.length), typeflag: 'K' }),
+      pad512(kPayload),
+      encodeUstarHeader({ path: 'trunc-sym', size: 0n, typeflag: TYPE_SYMLINK, linkname: 'trunc' }),
+      // Valid hardlink ('1')
+      encodeUstarHeader({ path: 'bin/alias.js', size: 0n, typeflag: '1', linkname: 'pkg/index.js' }),
+      new Uint8Array(1024)
+    ])
+
+    const parsed = []
+    for await (const e of readTarEntries(Readable.from([gnuTar]))) {
+      const chunks = []
+      for await (const c of e) chunks.push(c)
+      parsed.push({ path: e.path, type: e.type, linkname: e.linkname, body: Buffer.concat(chunks).toString() })
+    }
+    assert.deepEqual(parsed, [
+      { path: longPath, type: 'file', linkname: '', body: 'export default 42\n' },
+      { path: longPath, type: 'symlink', linkname: longTarget, body: '' },
+      { path: 'bin/alias.js', type: 'hardlink', linkname: 'pkg/index.js', body: '' }
+    ])
+
+    // GNU 'L' traversal attack -> ERR_PATH_TRAVERSAL
+    const evilL = Buffer.from('../../etc/passwd\0')
+    const badLTar = Buffer.concat([
+      encodeUstarHeader({ path: '././@LongLink', size: BigInt(evilL.length), typeflag: 'L' }),
+      pad512(evilL),
+      encodeUstarHeader({ path: 'innocent.txt', size: 0n, typeflag: TYPE_FILE })
+    ])
+    await assert.rejects(async () => {
+      for await (const _ of readTarEntries(Readable.from([badLTar]))) { /* noop */ }
+    }, (err) => err instanceof ArchiveError && err.code === ERR_PATH_TRAVERSAL)
+
+    // Embedded NUL inside GNU 'K' linkname -> ERR_PATH_TRAVERSAL
+    const evilK = Buffer.from('../ok\0hidden\0')
+    const badKTar = Buffer.concat([
+      encodeUstarHeader({ path: '././@LongLink', size: BigInt(evilK.length), typeflag: 'K' }),
+      pad512(evilK),
+      encodeUstarHeader({ path: 'bin/sym', size: 0n, typeflag: TYPE_SYMLINK, linkname: 'ok' })
+    ])
+    await assert.rejects(async () => {
+      for await (const _ of readTarEntries(Readable.from([badKTar]))) { /* noop */ }
+    }, (err) => err instanceof ArchiveError && err.code === ERR_PATH_TRAVERSAL)
+
+    // Hardlink-Slip ('1' pointing outside archive root) -> ERR_PATH_TRAVERSAL
+    const badHardlink = encodeUstarHeader({ path: 'bin/hl', size: 0n, typeflag: '1', linkname: '../../etc/shadow' })
+    await assert.rejects(async () => {
+      for await (const _ of readTarEntries(Readable.from([badHardlink]))) { /* noop */ }
+    }, (err) => err instanceof ArchiveError && err.code === ERR_PATH_TRAVERSAL)
   })
 })
