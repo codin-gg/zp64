@@ -122,4 +122,24 @@ describe('zip-headers binary codecs', () => {
     assert.equal(fView.getUint32(76, true), EOCD_SIG)
     assert.equal(footer.byteLength, 98 + 4)
   })
+
+  it('clamps >4 GiB sizes to 0xFFFFFFFF without 32-bit truncation and decodes 16-byte LFH ZIP64 extra', () => {
+    const lfh = encodeLocalFileHeader({
+      nameBytes: new Uint8Array([0x61]),
+      extraBytes: encodeZip64Extra({ uncompressedSize: 100n, compressedSize: 5_000_000_000n }),
+      flags: FLAG_UTF8,
+      method: 0,
+      dosTime: 0,
+      dosDate: 0,
+      compressedSize: 5_000_000_000n,
+      uncompressedSize: 5_000_000_000
+    })
+    const parsed = decodeLocalFileHeader(lfh)
+    assert.equal(parsed.compressedSize, UINT32_MAX)
+    assert.equal(parsed.uncompressedSize, UINT32_MAX)
+
+    const extra = encodeZip64Extra({ uncompressedSize: 100n, compressedSize: 5_000_000_000n })
+    const z64 = decodeZip64Extra(extra, { needUncompressed: false, needCompressed: true })
+    assert.equal(z64.compressedSize, 5_000_000_000n)
+  })
 })
