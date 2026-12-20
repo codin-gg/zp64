@@ -2,8 +2,14 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import { deflateRawSync, crc32 } from 'node:zlib'
+import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { createZipWriter, readZipEntries } from '../index.js'
 import { FLAG_UTF8, METHOD_STORE, METHOD_DEFLATE, encodeLocalFileHeader } from '../lib/zip-headers.js'
+
+const hasUnzip = spawnSync('unzip', ['-v'], { stdio: 'ignore' }).status === 0
 
 async function collect (iterable) {
   const chunks = []
@@ -120,6 +126,38 @@ describe('ZIP64 Adversarial Audit: Nested Spoofing & Wild Bit-3 Compatibility', 
       { path: 's32.txt', text: 'java-go-32bit-stored' },
       { path: 'd32-sig.txt', text: dBody.toString() },
       { path: 'd32-nosig.txt', text: dBody.toString() }
+    ])
+  })
+
+  it('round-trips 0-byte stored and deflated streamed entries and passes native unzip -t', async () => {
+    const writer = createZipWriter()
+    const out = collect(writer)
+    await writer.add('empty-stored.bin', '', { store: true })
+    await writer.add('empty-deflated.bin', Readable.from([]))
+    await writer.add('non-empty.txt', 'ok')
+    await writer.finalize()
+    const archive = await out
+
+    if (hasUnzip) {
+      const dir = await mkdtemp(join(tmpdir(), 'zp64-zero-'))
+      try {
+        const p = join(dir, 'zero.zip')
+        await writeFile(p, archive)
+        const res = spawnSync('unzip', ['-t', p], { encoding: 'utf8' })
+        assert.equal(res.status, 0, res.stderr || res.stdout)
+      } finally {
+        await rm(dir, { recursive: true, force: true })
+      }
+    }
+
+    const entries = []
+    for await (const entry of readZipEntries(Readable.from([archive]))) {
+      entries.push({ path: entry.path, len: (await collect(entry)).length })
+    }
+    assert.deepEqual(entries, [
+      { path: 'empty-stored.bin', len: 0 },
+      { path: 'empty-deflated.bin', len: 0 },
+      { path: 'non-empty.txt', len: 2 }
     ])
   })
 })
