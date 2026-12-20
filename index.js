@@ -3,7 +3,8 @@ export {
   ERR_PATH_TRAVERSAL,
   ERR_CORRUPT_ARCHIVE,
   ERR_UNSUPPORTED_METHOD,
-  ERR_FINALIZED
+  ERR_FINALIZED,
+  ERR_LIMIT_EXCEEDED
 } from './lib/errors.js'
 export { sanitizeArchivePath } from './lib/path.js'
 export { ChunkQueue } from './lib/chunk-queue.js'

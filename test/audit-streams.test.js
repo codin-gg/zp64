@@ -8,7 +8,8 @@ import {
   createZipWriter,
   readZipEntries,
   createTarGzWriter,
-  readTarGzEntries
+  readTarGzEntries,
+  ArchiveError
 } from '../index.js'
 import { FLAG_UTF8, METHOD_DEFLATE, encodeLocalFileHeader } from '../lib/zip-headers.js'
 
@@ -164,5 +165,43 @@ describe('Stream Backpressure, Skip/Break Hygiene & Zlib Handle Cleanup', () => 
     } finally {
       tracker.restore()
     }
+  })
+
+  it('enforces maxEntries and maxUncompressedBytes zip-bomb / tar-bomb limits with ERR_LIMIT_EXCEEDED', async () => {
+    const zw = createZipWriter({ level: 9 })
+    const zipDone = collect(zw)
+    await zw.add('small-1.txt', 'hello')
+    await zw.add('small-2.txt', 'world')
+    await zw.add('bomb.bin', Buffer.alloc(400_000, 0)) // compresses to ~450 bytes!
+    await zw.finalize()
+    const zipBomb = await zipDone
+
+    await assert.rejects(async () => {
+      for await (const _ of readZipEntries(Readable.from([zipBomb]), { maxEntries: 2 })) { /* noop */ }
+    }, (err) => err instanceof ArchiveError && err.code === 'ERR_LIMIT_EXCEEDED')
+
+    await assert.rejects(async () => {
+      for await (const entry of readZipEntries(Readable.from([zipBomb]), { maxUncompressedBytes: 64_000 })) {
+        await collect(entry)
+      }
+    }, (err) => err instanceof ArchiveError && err.code === 'ERR_LIMIT_EXCEEDED')
+
+    const tw = createTarGzWriter({ level: 9 })
+    const tarDone = collect(tw)
+    await tw.add('a.txt', '1')
+    await tw.add('b.txt', '2')
+    await tw.add('big.bin', Buffer.alloc(200_000, 0))
+    await tw.finalize()
+    const tarBomb = await tarDone
+
+    await assert.rejects(async () => {
+      for await (const _ of readTarGzEntries(Readable.from([tarBomb]), { maxEntries: 2 })) { /* noop */ }
+    }, (err) => err instanceof ArchiveError && err.code === 'ERR_LIMIT_EXCEEDED')
+
+    await assert.rejects(async () => {
+      for await (const entry of readTarGzEntries(Readable.from([tarBomb]), { maxUncompressedBytes: 50_000 })) {
+        await collect(entry)
+      }
+    }, (err) => err instanceof ArchiveError && err.code === 'ERR_LIMIT_EXCEEDED')
   })
 })
