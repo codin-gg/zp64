@@ -1,22 +1,23 @@
 {
   "name": "zp64",
   "version": "0.0.0-draft.0",
-  "description": "Zero-dependency ES2026 streaming ZIP64 and POSIX PAX TAR / TAR.GZ reader and writer for Node.js",
+  "description": "Zero-dependency, single-pass streaming ZIP64 and POSIX PAX TAR / TAR.GZ reader and writer for Node.js",
   "type": "module",
+  "license": "MIT",
+  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com> (https://ivoputzer.github.io)",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "main": "./index.js",
   "exports": "./index.js",
-  "files": [
-    "index.js",
-    "lib/"
-  ],
-  "engines": {
-    "node": ">=22"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codin-gg/zp64.git"
   },
-  "scripts": {
-    "lint": "eslint .",
-    "test": "node --test",
-    "test:coverage": "node --test --experimental-test-coverage"
+  "bugs": {
+    "url": "https://github.com/codin-gg/zp64/issues"
   },
+  "homepage": "https://github.com/codin-gg/zp64#readme",
   "keywords": [
     "zip",
     "zip64",
@@ -25,11 +26,19 @@
     "tar.gz",
     "pax",
     "streaming",
-    "archive"
+    "archive",
+    "esm",
+    "zero-dependencies"
   ],
-  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com>",
-  "license": "MIT",
-  "dependencies": {},
+  "files": [
+    "index.js",
+    "lib/"
+  ],
+  "scripts": {
+    "lint": "eslint",
+    "test": "node --test",
+    "lcov": "node --test --experimental-test-coverage --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-lines=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info"
+  },
   "devDependencies": {
     "eslint": "^9.39.5",
     "neostandard": "^0.14.2"
