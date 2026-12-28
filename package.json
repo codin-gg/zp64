@@ -1,23 +1,7 @@
 {
   "name": "zp64",
-  "version": "0.0.0-draft.0",
+  "version": "0.1.0",
   "description": "Zero-dependency, single-pass streaming ZIP64 and POSIX PAX TAR / TAR.GZ reader and writer for Node.js",
-  "type": "module",
-  "license": "MIT",
-  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com> (https://ivoputzer.github.io)",
-  "engines": {
-    "node": ">=22.0.0"
-  },
-  "main": "./index.js",
-  "exports": "./index.js",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/codin-gg/zp64.git"
-  },
-  "bugs": {
-    "url": "https://github.com/codin-gg/zp64/issues"
-  },
-  "homepage": "https://github.com/codin-gg/zp64#readme",
   "keywords": [
     "zip",
     "zip64",
@@ -30,6 +14,23 @@
     "esm",
     "zero-dependencies"
   ],
+  "homepage": "https://github.com/codin-gg/zp64#readme",
+  "bugs": {
+    "url": "https://github.com/codin-gg/zp64/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codin-gg/zp64.git"
+  },
+  "license": "MIT",
+  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com> (https://ivoputzer.github.io)",
+  "type": "module",
+  "exports": "./index.js",
+  "main": "./index.js",
+  "directories": {
+    "lib": "lib",
+    "test": "test"
+  },
   "files": [
     "index.js",
     "lib/"
@@ -42,5 +43,8 @@
   "devDependencies": {
     "eslint": "^9.39.5",
     "neostandard": "^0.14.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
   }
 }
