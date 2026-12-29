@@ -4,11 +4,11 @@
 [![dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](package.json)
 [![linter](https://img.shields.io/badge/style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
 [![coverage](https://img.shields.io/coverallsCoverage/github/codin-gg/zp64?branch=main&style=flat-square)](https://coveralls.io/github/codin-gg/zp64?branch=main)
-[![node](https://img.shields.io/badge/node-22%2B-blue.svg?style=flat-square)](https://nodejs.org/docs/latest-v22.x/api)
+[![node](https://img.shields.io/badge/node-24%2B-blue.svg?style=flat-square)](https://nodejs.org/docs/latest-v24.x/api)
 [![version](https://img.shields.io/npm/v/zp64.svg?style=flat-square&colorB=007EC6)](https://www.npmjs.com/package/zp64)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square&colorB=007EC6)](https://spdx.org/licenses/MIT)
 
-Zero-dependency, pure ES2026 streaming **ZIP64** and **POSIX PAX / GNU TAR & TAR.GZ** reader and writer for Node.js (`>=22`).
+Zero-dependency, pure ES2026 streaming **ZIP64** and **POSIX PAX / GNU TAR & TAR.GZ** reader and writer for Node.js (`>=24`).
 
 ```sh
 npm install zp64
